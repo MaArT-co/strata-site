@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>既存不適格 判定ツール</title>
+<style>
+  :root{
+    --font-sans:-apple-system, BlinkMacSystemFont, "SF Pro JP", "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic Medium", "Yu Gothic", "Meiryo", sans-serif;
+    --font-mono:ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --bg:#18191d;
+    --bg-soft:#1e1f24;
+    --surface:#26272d;
+    --surface-2:#2d2e35;
+    --surface-hover:#34353d;
+    --border:rgba(255,255,255,.09);
+    --border-strong:rgba(255,255,255,.16);
+    --text:#f5f5f7;
+    --text-soft:rgba(245,245,247,.62);
+    --text-faint:rgba(245,245,247,.36);
+    --accent:#3ea6ff;
+    --accent-deep:#0a7cff;
+    --accent-wash:rgba(62,166,255,.12);
+    --unconforming:#ff453a;
+    --retroactive:#ff375f;
+    --future:#ff9f0a;
+    --review:#98989d;
+    --ok:#32d74e;
+    --radius:12px;
+    --radius-sm:8px;
+    --radius-lg:20px;
+    --ease:cubic-bezier(.22,.61,.36,1);
+    --shadow-1:0 1px 0 rgba(255,255,255,.03) inset, 0 10px 30px -14px rgba(0,0,0,.7);
+    --shadow-glow:0 0 0 1px rgba(62,166,255,.25), 0 8px 28px -8px rgba(62,166,255,.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1100px 600px at 18% -10%, rgba(62,166,255,.10), transparent 60%),
+      radial-gradient(900px 700px at 100% 0%, rgba(255,69,58,.06), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font-sans);
+    -webkit-font-smoothing:antialiased;
+    padding:48px 20px 100px;
+    line-height:1.55;
+  }
+  ::selection{background:var(--accent); color:#04101c;}
+  a{color:var(--accent);}
+
+  .sheet{
+    max-width:1320px;
+    margin:0 auto;
+    background:var(--bg-soft);
+    border:1px solid var(--border);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-1);
+    position:relative;
+    overflow:hidden;
+  }
+
+  /* ---------- title block ---------- */
+  .titleblock{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    gap:32px; padding:52px 44px 36px; border-bottom:1px solid var(--border);
+    background:linear-gradient(180deg, rgba(255,255,255,.03), transparent);
+  }
+  .title-main{display:flex; align-items:flex-start; gap:0; flex-direction:column;}
+  .brand-seal{display:none;}
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:7px; font-weight:500;
+    font-size:11px; letter-spacing:.14em; color:var(--accent);
+    text-transform:uppercase; margin-bottom:18px;
+  }
+  .eyebrow::before{content:""; width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px 1px var(--accent);}
+  h1{
+    font-weight:700;
+    font-size:clamp(30px,4.4vw,48px); margin:0 0 14px; letter-spacing:-.02em; line-height:1.1;
+  }
+  .sub{margin:0; color:var(--text-soft); font-size:15px; max-width:56ch; line-height:1.7; font-weight:400;}
+  .titleblock-right dl{
+    display:grid; grid-template-columns:auto auto; gap:6px 20px;
+    font-family:var(--font-mono); font-size:11px; text-align:right; margin:0;
+  }
+  .titleblock-right dt{color:var(--text-faint); letter-spacing:.08em; text-transform:uppercase; font-size:10px;}
+  .titleblock-right dd{margin:0; color:var(--text); font-size:13px;}
+
+  /* ---------- disclaimer (small footnote, collapsible) ---------- */
+  .disclaimer{
+    margin:0 44px; padding-top:18px; border-top:1px solid var(--border);
+    font-size:11px; color:var(--text-faint); line-height:1.75;
+  }
+  .disclaimer summary{
+    list-style:none; cursor:pointer; padding:0 0 18px; display:flex; align-items:center; gap:8px;
+    font-weight:400; color:var(--text-faint);
+  }
+  .disclaimer summary::-webkit-details-marker{display:none;}
+  .disclaimer summary b{color:var(--text-faint); font-weight:500;}
+  .disclaimer summary .chev{
+    flex:none; width:13px; height:13px; color:var(--text-faint);
+    transition:transform .2s var(--ease);
+  }
+  .disclaimer[open] summary .chev{transform:rotate(180deg);}
+  .disclaimer .body{padding:0 0 18px; max-width:80ch;}
+  .disclaimer .body p{margin:11px 0 0;}
+
+  h2{
+    font-weight:700;
+    font-size:16px; margin:0 0 20px; display:flex; align-items:baseline; gap:11px; letter-spacing:-.01em;
+  }
+  h2 .num{
+    font-family:var(--font-mono); font-size:11px; color:var(--text-faint);
+    letter-spacing:.03em;
+  }
+  .panel-head{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:default;
+  }
+  .panel-toggle{
+    display:none; flex:none; width:28px; height:28px; border:1px solid var(--border);
+    background:var(--surface); border-radius:50%; color:var(--text-soft); cursor:pointer;
+    align-items:center; justify-content:center; transition:transform .2s var(--ease), background .15s var(--ease);
+  }
+  .panel-toggle:hover{background:var(--surface-hover);}
+  .panel.collapsed .panel-toggle{transform:rotate(-90deg);}
+
+  main.grid{
+    display:grid; grid-template-columns:1fr 1fr 1.25fr; gap:0; padding:40px 44px 16px;
+  }
+  .panel{padding:0 26px; border-left:1px solid var(--border);}
+  .panel:first-child{border-left:none; padding-left:0;}
+  .panel:last-child{padding-right:0;}
+  .panel-body{overflow:hidden;}
+  .subblock{margin-top:30px; padding-top:24px; border-top:1px solid var(--border);}
+
+  label{display:block; font-size:12.5px; color:var(--text-soft); margin:14px 0 6px; letter-spacing:.01em; font-weight:500;}
+  label .req{color:var(--future); margin-left:2px;}
+  input[type=text], input[type=date], input[type=number], select{
+    width:100%; font-family:var(--font-sans); font-size:14px;
+    padding:10px 11px; border:1px solid var(--border); background:var(--surface); color:var(--text);
+    border-radius:var(--radius-sm); transition:border-color .15s var(--ease), box-shadow .15s var(--ease), background .15s var(--ease);
+  }
+  input::placeholder{color:var(--text-faint);}
+  input:hover, select:hover{border-color:var(--border-strong);}
+  input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible{
+    outline:2px solid var(--accent); outline-offset:2px;
+  }
+  input:focus, select:focus{outline:none; border-color:var(--accent); background:var(--surface-2); box-shadow:0 0 0 4px var(--accent-wash);}
+  select{ -webkit-appearance:none; appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2398989d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 10px center; padding-right:30px;
+  }
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:0 12px;}
+  .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:0 12px;}
+  .datefield{display:grid; grid-template-columns:1.3fr 1fr 0.8fr 0.8fr; gap:0 8px;}
+  .datefield select, .datefield input{padding:10px 6px; text-align:center;}
+  .datepreview{font-size:11.5px; color:var(--accent); margin:7px 0 0; font-family:var(--font-mono);}
+  .hint{font-size:11.5px; color:var(--text-faint); margin-top:5px; line-height:1.7;}
+  .checkline{display:flex; align-items:center; gap:9px; margin-top:15px; font-size:13px; color:var(--text-soft);}
+  .checkline input{width:16px; height:16px; margin:0; accent-color:var(--accent);}
+
+  /* ---------- required-field progress ---------- */
+  .progress-dots{display:flex; align-items:center; gap:7px; font-family:var(--font-mono); font-size:10.5px; color:var(--text-faint); margin-bottom:6px;}
+  .progress-dots .dot{width:7px; height:7px; border-radius:50%; border:1.5px solid var(--border-strong); flex:none; transition:background .2s, border-color .2s, box-shadow .2s;}
+  .progress-dots .dot.done{background:var(--ok); border-color:var(--ok); box-shadow:0 0 6px 0 rgba(50,215,78,.6);}
+
+  .history-item{
+    border:1px solid var(--border); background:var(--surface); padding:14px 14px 12px;
+    margin-bottom:12px; position:relative; border-radius:var(--radius); box-shadow:var(--shadow-1);
+  }
+  .history-item .del{
+    position:absolute; top:10px; right:10px; background:none; border:none; cursor:pointer;
+    color:var(--text-faint); font-size:11px; font-family:var(--font-mono); padding:3px 5px;
+    transition:color .15s var(--ease);
+  }
+  .history-item .del:hover{color:var(--unconforming);}
+  .history-empty{
+    font-size:12.5px; color:var(--text-faint); padding:20px 0;
+    border:1px dashed var(--border-strong); text-align:center; margin-bottom:12px; border-radius:var(--radius);
+  }
+
+  button{font-family:var(--font-sans); cursor:pointer;}
+  .btn-add{
+    width:100%; padding:11px; background:transparent; border:1px dashed var(--border-strong);
+    color:var(--text-soft); font-size:13px; border-radius:var(--radius-sm); transition:all .15s var(--ease);
+  }
+  .btn-add:hover{border-color:var(--accent); border-style:solid; color:var(--accent); background:var(--accent-wash);}
+  .btn-primary{
+    margin-top:24px; width:100%; padding:14px; background:var(--accent-deep); color:#fff;
+    border:none; font-size:14.5px; font-weight:500; letter-spacing:.01em; border-radius:var(--radius-sm);
+    transition:background .15s var(--ease), transform .08s var(--ease), box-shadow .2s var(--ease);
+    box-shadow:0 4px 18px -6px rgba(10,124,255,.55);
+  }
+  .btn-primary:hover{background:var(--accent); box-shadow:0 6px 22px -4px rgba(10,124,255,.7);}
+  .btn-primary:active{transform:translateY(1px);}
+  .btn-reset{
+    margin-top:9px; width:100%; padding:9px; background:transparent; border:1px solid var(--border);
+    color:var(--text-soft); font-size:12.5px; border-radius:var(--radius-sm); transition:all .15s var(--ease);
+  }
+  .btn-reset:hover{border-color:var(--unconforming); color:var(--unconforming);}
+  .btn-secondary{
+    margin-top:9px; width:100%; padding:10px; background:var(--surface-2); border:1px solid var(--border);
+    color:var(--text); font-size:13px; border-radius:var(--radius-sm); transition:all .15s var(--ease);
+  }
+  .btn-secondary:hover{border-color:var(--border-strong); background:var(--surface-hover);}
+  .btn-row{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .vault-row{display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:stretch;}
+  .btn-vault{
+    box-sizing:border-box; -webkit-appearance:none; appearance:none;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    width:100%; min-height:48px; margin:0; padding:13px 8px;
+    background:var(--surface-2); color:var(--text);
+    border:1px solid var(--border); border-radius:var(--radius-sm);
+    font-family:var(--font-sans); font-size:12.5px; font-weight:500;
+    line-height:1.3; letter-spacing:.01em; cursor:pointer; text-align:center;
+    transition:background .15s var(--ease), border-color .15s var(--ease);
+  }
+  .btn-vault:hover{background:var(--surface-hover); border-color:var(--border-strong);}
+  .btn-vault:active{transform:translateY(1px);}
+  .btn-vault .vicon{width:16px; height:16px; flex:none;}
+  .print-only{display:none;}
+  .save-status{font-size:11.5px; color:var(--accent); margin-top:7px; min-height:14px;}
+  .save-status.err{color:var(--unconforming);}
+  .autosave-note{font-size:11px; color:var(--text-faint); margin-top:7px; display:flex; align-items:center; gap:6px;}
+  .autosave-note button{background:none; border:none; padding:0; color:var(--text-faint); text-decoration:underline; font-size:11px; cursor:pointer;}
+  .autosave-note button:hover{color:var(--unconforming);}
+
+  /* ---------- results / status overview bar / filter chips ---------- */
+  .results-empty{
+    font-size:13.5px; color:var(--text-faint); line-height:1.8; padding:40px 10px;
+    text-align:center; border:1px dashed var(--border-strong); border-radius:var(--radius);
+  }
+  .legend{
+    display:flex; flex-wrap:wrap; gap:11px 18px; font-family:var(--font-mono);
+    font-size:10.5px; color:var(--text-soft); margin-bottom:16px; padding-bottom:14px;
+    border-bottom:1px solid var(--border);
+  }
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .legend i{
+    width:8px; height:8px; border-radius:50%; display:inline-block;
+  }
+  .legend .l-unconforming i{background:var(--unconforming);}
+  .legend .l-retroactive i{background:var(--retroactive);}
+  .legend .l-future i{background:var(--future);}
+  .legend .l-review i{background:var(--review);}
+  .legend .l-ok i{background:var(--ok);}
+
+  .status-bar{display:flex; height:8px; border-radius:999px; overflow:hidden; background:var(--surface-2); margin-bottom:16px;}
+  .status-bar .seg{height:100%; transition:width .5s var(--ease);}
+  .status-bar .seg.unconforming{background:var(--unconforming);}
+  .status-bar .seg.retroactive{background:var(--retroactive);}
+  .status-bar .seg.future{background:var(--future);}
+  .status-bar .seg.review{background:var(--review);}
+  .status-bar .seg.ok{background:var(--ok);}
+
+  .filter-chips{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px;}
+  .chip{
+    display:inline-flex; align-items:center; gap:7px; font-family:var(--font-mono);
+    font-size:11px; padding:6px 12px 6px 10px; border-radius:999px; border:1px solid var(--border);
+    background:var(--surface); color:var(--text-soft); cursor:pointer; user-select:none;
+    transition:all .15s var(--ease);
+  }
+  .chip b{font-weight:600; font-size:11px; color:inherit;}
+  .chip[data-active="true"]{background:var(--surface-2); color:var(--text); border-color:var(--border-strong);}
+  .chip[data-status="unconforming"][data-active="true"]{color:var(--unconforming); border-color:var(--unconforming);}
+  .chip[data-status="retroactive"][data-active="true"]{color:var(--retroactive); border-color:var(--retroactive);}
+  .chip[data-status="future"][data-active="true"]{color:var(--future); border-color:var(--future);}
+  .chip[data-status="review"][data-active="true"]{color:var(--review); border-color:var(--review);}
+  .chip[data-status="ok"][data-active="true"]{color:var(--ok); border-color:var(--ok);}
+  .chip:hover{border-color:var(--border-strong);}
+  .card.filtered-out{display:none !important;}
+
+  .summary-bar{
+    display:flex; gap:20px; font-family:var(--font-mono); font-size:11px;
+    margin-bottom:14px; color:var(--text-soft);
+  }
+  .summary-bar span b{color:var(--text); font-size:19px; display:block; font-weight:700; font-family:var(--font-sans);}
+
+  .card{
+    display:flex; gap:16px; border:1px solid var(--border); background:var(--surface);
+    padding:16px 16px 16px 14px; margin-bottom:12px; border-radius:var(--radius); box-shadow:var(--shadow-1);
+    animation:card-in .32s var(--ease) both; transition:border-color .15s var(--ease);
+  }
+  .card:hover{border-color:var(--border-strong);}
+  @keyframes card-in{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+  .card.status-unconforming{border-left:3px solid var(--unconforming);}
+  .card.status-retroactive{border-left:3px solid var(--retroactive);}
+  .card.status-future{border-left:3px solid var(--future);}
+  .card.status-review{border-left:3px solid var(--review);}
+  .card.status-ok{border-left:3px solid var(--ok);}
+
+  .stamp{
+    flex:none; width:44px; height:44px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:12.5px; color:#04070a;
+    line-height:1.1; text-align:center; letter-spacing:0;
+    position:relative; animation:stamp-press .34s var(--ease) both; animation-delay:.04s;
+  }
+  @keyframes stamp-press{
+    0%{transform:scale(.5); opacity:0;}
+    100%{transform:scale(1); opacity:1;}
+  }
+  .status-unconforming .stamp{background:var(--unconforming);}
+  .status-retroactive .stamp{background:var(--retroactive);}
+  .status-future .stamp{background:var(--future);}
+  .status-review .stamp{background:var(--review); color:#0c0c0d;}
+  .status-ok .stamp{background:var(--ok);}
+
+  .card-body{flex:1; min-width:0;}
+  .card-title{font-weight:600; font-size:14.5px; margin:0 0 4px; letter-spacing:-.005em;}
+  .manual-badge{
+    display:inline-block; font-weight:500;
+    font-size:9.5px; letter-spacing:.03em; color:var(--accent); background:var(--accent-wash);
+    border:1px solid rgba(62,166,255,.35); border-radius:4px; padding:1px 6px; margin-right:6px; vertical-align:middle;
+  }
+
+  .manual-add-box{
+    border:1px solid var(--border); background:var(--surface); padding:16px 18px 18px;
+    margin-bottom:20px; border-radius:var(--radius);
+  }
+  .manual-add-title{
+    font-weight:700; font-size:13.5px; margin:0 0 8px; color:var(--accent);
+  }
+  .manual-add-box label{margin:10px 0 4px;}
+
+  .manual-card{
+    position:relative; border:1px dashed var(--border-strong) !important; background:var(--surface-2);
+  }
+  .manual-card::before{
+    content:"後から追加";
+    position:absolute; top:-9px; right:14px;
+    background:var(--accent-deep); color:#fff;
+    font-size:9.5px; font-weight:500;
+    letter-spacing:.04em; padding:2px 8px; border-radius:4px;
+  }
+  .manual-card .card-body label{font-size:10.5px; margin:8px 0 3px; display:block;}
+  .manual-card .card-body input, .manual-card .card-body select{
+    width:100%; font-size:12.5px;
+    padding:7px 8px; border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:6px;
+  }
+  .manual-card .del-manual{
+    position:absolute; top:10px; right:10px; background:none; border:none; cursor:pointer;
+    color:var(--text-faint); font-family:var(--font-mono); font-size:11px;
+  }
+  .manual-card .del-manual:hover{color:var(--unconforming);}
+  @media print{
+    .manual-card{border-style:solid !important;}
+    .manual-card .del-manual{display:none;}
+  }
+  .card-article{font-family:var(--font-mono); font-size:10px; color:var(--accent); margin:0 0 8px; line-height:1.5;}
+  .card-desc{font-size:12.5px; color:var(--text-soft); line-height:1.8; margin:0;}
+  .card-desc a{color:var(--accent); text-decoration:underline; font-weight:500;}
+  .card-desc a:hover{color:var(--text);}
+  .card-trigger{
+    margin-top:9px; padding:8px 10px; background:rgba(255,69,58,.1); border-left:2px solid var(--unconforming);
+    font-size:11.5px; color:#ff8078; line-height:1.6; border-radius:0 8px 8px 0;
+  }
+  .card-tag{
+    display:inline-block; font-family:var(--font-mono); font-size:10px; color:#04070a;
+    background:var(--text-faint); padding:2px 7px; border-radius:5px; margin-top:9px; font-weight:600;
+  }
+  .status-unconforming .card-tag{background:var(--unconforming); color:#2b0400;}
+  .status-retroactive .card-tag{background:var(--retroactive); color:#2b0009;}
+  .status-future .card-tag{background:var(--future); color:#2b1600;}
+  .status-review .card-tag{background:var(--review); color:#0c0c0d;}
+  .status-ok .card-tag{background:var(--ok); color:#00230a;}
+
+  .locnote{
+    margin-top:15px; padding:11px 13px; background:var(--surface-2); border:1px solid var(--border);
+    font-size:11.5px; color:var(--text-soft); line-height:1.7; border-radius:8px;
+  }
+
+  footer{
+    padding:20px 44px 28px; border-top:1px solid var(--border); font-size:11px;
+    color:var(--text-faint); font-family:var(--font-mono);
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  }
+  .actions{padding:6px 44px 28px;}
+
+  @media (max-width: 960px){
+    body{padding:24px 12px 100px;}
+    .sheet{border-radius:var(--radius);}
+    .titleblock{padding:36px 22px 26px;}
+    main.grid{grid-template-columns:1fr; padding:26px 22px;}
+    .panel{border-left:none; padding:0; margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:20px;}
+    .panel:last-child{border-bottom:none;}
+    .titleblock{flex-direction:column; align-items:flex-start;}
+    .titleblock-right dl{text-align:left;}
+    .panel-toggle{display:flex;}
+    .panel.collapsed .panel-body{display:none;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important; animation:none !important;}
+  }
+
+  /* ---------- print: always light, regardless of on-screen theme ---------- */
+  @media print{
+    body{padding:0; background:#fff !important; color:#111 !important;}
+    .sheet{border:none; box-shadow:none; max-width:none; background:#fff !important; border-radius:0;}
+    .no-print{display:none !important;}
+    .print-only{display:block; color:#111;}
+    main.grid{grid-template-columns:1fr; padding:12px;}
+    .panel{border-left:none; padding:0;}
+    .card{break-inside:avoid; page-break-inside:avoid; background:#fff !important; border:1px solid #999 !important;}
+    a{color:#111 !important; text-decoration:underline;}
+  }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <header class="titleblock">
+    <div class="title-main">
+      <h1>既存不適格 判定ツール</h1>
+      <p class="sub">確認済証交付日・用途・規模・構造・所在地条件・増改築履歴から、既存不適格および将来義務化の可能性がある規定を判定します。</p>
+    </div>
+  </header>
+
+  <main class="grid">
+
+    <!-- 01 物件情報 -->
+    <section class="panel no-print" data-panel="01">
+      <div class="panel-head">
+        <h2><span class="num">01</span>物件情報</h2>
+        <button type="button" class="panel-toggle" data-toggle aria-label="開閉">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="panel-body">
+      <div class="progress-dots" id="progressDots" aria-hidden="true">
+        <span class="dot" data-req="confirmDate"></span><span>交付日</span>
+        <span class="dot" data-req="usage"></span><span>用途</span>
+        <span class="dot" data-req="structure"></span><span>構造</span>
+      </div>
+      <form id="bldgForm">
+
+        <label for="cd_era">確認済証交付日<span class="req">*</span></label>
+        <div class="datefield">
+          <select id="cd_era">
+            <option value="reiwa">令和</option>
+            <option value="heisei">平成</option>
+            <option value="showa" selected>昭和</option>
+            <option value="seireki">西暦</option>
+          </select>
+          <input type="number" id="cd_year" class="dy" min="1" max="99" placeholder="年">
+          <input type="number" id="cd_month" class="dm" min="1" max="12" placeholder="月">
+          <input type="number" id="cd_day" class="dd" min="1" max="31" placeholder="日">
+        </div>
+        <p class="datepreview" id="cd_preview">年・月・日を入力してください</p>
+        <input type="hidden" id="confirmDate">
+        <p class="hint">法適用の基準時点は原則としてこの日付です。竣工年月日は基準時点として用いません（着工〜竣工の間に法改正が挟まるケースを取りこぼすため）。元号を選んでから年（1〜99）・月・日を入力すると自動的に西暦に変換されます。</p>
+
+        <label for="usage">用途<span class="req">*</span></label>
+        <select id="usage">
+          <option value="" selected disabled>選択してください</option>
+          <option value="housing">戸建住宅</option>
+          <option value="apartment">共同住宅・寄宿舎</option>
+          <option value="office">事務所</option>
+          <option value="shop">店舗・物販</option>
+          <option value="school">学校</option>
+          <option value="hospital">病院・診療所</option>
+          <option value="factory">工場・倉庫</option>
+          <option value="other">その他</option>
+        </select>
+
+        <label for="structure">構造種別<span class="req">*</span></label>
+        <select id="structure">
+          <option value="" selected disabled>選択してください</option>
+          <option value="wood">木造</option>
+          <option value="steel">S造</option>
+          <option value="rc">RC造</option>
+          <option value="src">SRC造</option>
+          <option value="other">その他</option>
+        </select>
+
+        <div class="row3">
+          <div>
+            <label for="floorArea">延床面積 (㎡)</label>
+            <input type="number" id="floorArea" min="0" placeholder="320">
+          </div>
+          <div>
+            <label for="stories">階数</label>
+            <input type="number" id="stories" min="0" placeholder="3">
+          </div>
+          <div>
+            <label for="height">最高高さ (m)</label>
+            <input type="number" id="height" min="0" placeholder="9.5">
+          </div>
+        </div>
+
+        <div class="checkline">
+          <input type="checkbox" id="hasElevator">
+          <label for="hasElevator" style="margin:0;">エレベーターを設置している</label>
+        </div>
+        <div class="checkline">
+          <input type="checkbox" id="hasFireShutter">
+          <label for="hasFireShutter" style="margin:0;">防火シャッター等の防火設備を設置している</label>
+        </div>
+        <div class="checkline">
+          <input type="checkbox" id="hasSuspendedCeiling">
+          <label for="hasSuspendedCeiling" style="margin:0;">体育館・ホール等の大空間に吊り天井がある</label>
+        </div>
+        <div class="checkline">
+          <input type="checkbox" id="hasEscalator">
+          <label for="hasEscalator" style="margin:0;">エスカレーターを設置している</label>
+        </div>
+        <div class="checkline">
+          <input type="checkbox" id="hasBlockWall">
+          <label for="hasBlockWall" style="margin:0;">敷地内にブロック塀・組積造の塀がある</label>
+        </div>
+
+        <div class="subblock">
+          <label style="margin-top:0;">所在地マスタ</label>
+          <div class="row2">
+            <div>
+              <label for="pref">都道府県</label>
+              <select id="pref"></select>
+            </div>
+            <div>
+              <label for="city">市区町村（任意）</label>
+              <input type="text" id="city" placeholder="例）中央区">
+            </div>
+          </div>
+
+          <label for="zone">用途地域</label>
+          <select id="zone">
+            <option value="unknown">不明・未指定</option>
+            <option value="lowres1">第一種低層住居専用地域</option>
+            <option value="lowres2">第二種低層住居専用地域</option>
+            <option value="midres1">第一種中高層住居専用地域</option>
+            <option value="midres2">第二種中高層住居専用地域</option>
+            <option value="res1">第一種住居地域</option>
+            <option value="res2">第二種住居地域</option>
+            <option value="quasi_res">準住居地域</option>
+            <option value="rural_res">田園住居地域</option>
+            <option value="neighbor_com">近隣商業地域</option>
+            <option value="commercial">商業地域</option>
+            <option value="quasi_ind">準工業地域</option>
+            <option value="industrial">工業地域</option>
+            <option value="ind_only">工業専用地域</option>
+          </select>
+
+          <label for="fireZone">防火・準防火地域の指定</label>
+          <select id="fireZone">
+            <option value="unknown">不明</option>
+            <option value="fire">防火地域</option>
+            <option value="semifire">準防火地域</option>
+            <option value="22">法22条区域</option>
+            <option value="none">指定なし</option>
+          </select>
+
+          <div class="row2">
+            <div>
+              <label for="roadWidth">前面道路幅員 (m)</label>
+              <input type="number" id="roadWidth" min="0" step="0.1" placeholder="4.0">
+            </div>
+            <div class="checkline" style="margin-top:34px;">
+              <input type="checkbox" id="road2">
+              <label for="road2" style="margin:0;">42条2項道路に該当</label>
+            </div>
+          </div>
+          <p class="hint">用途地域・防火地域は現況の指定を入力してください。過去の指定変更履歴は本ツールでは追跡していません。</p>
+        </div>
+      </form>
+      </div>
+    </section>
+
+    <!-- 02 増改築履歴 -->
+    <section class="panel no-print" data-panel="02">
+      <div class="panel-head">
+        <h2><span class="num">02</span>増改築・用途変更履歴</h2>
+        <button type="button" class="panel-toggle" data-toggle aria-label="開閉">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="panel-body">
+      <div id="historyList"></div>
+      <button type="button" class="btn-add" id="addHistory">＋ 履歴を追加</button>
+      <p class="hint" style="margin-top:14px;">増築・改築・大規模の修繕/模様替・用途変更を行うと、対象部分および関連規定について現行法への適合が必要になる場合があります（法第3条第3項）。小規模な増築等には第86条の7による緩和がある場合があります。</p>
+
+      <div class="subblock">
+        <h2 style="font-size:15px;"><span class="num">03</span>実行</h2>
+        <button class="btn-primary" id="runBtn">判定する</button>
+        <button class="btn-reset" id="resetBtn">入力をリセット</button>
+      </div>
+
+      <div class="subblock">
+        <h2 style="font-size:15px;"><span class="num">05</span>保存・出力</h2>
+        <div class="vault-row">
+          <button type="button" class="btn-vault" id="saveBtn">
+            <svg class="vicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11m0 0l-3.5-3.5M12 14l3.5-3.5"/><path d="M5 16v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
+            <span>入力を保存</span>
+          </button>
+          <label class="btn-vault" for="loadInput">
+            <svg class="vicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9m0 0l-3.5 3.5M12 9l3.5 3.5"/><path d="M5 6V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1"/></svg>
+            <span>保存データを読込</span>
+          </label>
+        </div>
+        <input type="file" id="loadInput" accept="application/json" style="display:none;">
+        <p class="save-status" id="saveStatus"></p>
+        <button type="button" class="btn-secondary" id="printBtn" style="margin-top:14px;">判定結果をPDF出力（印刷）</button>
+        <p class="hint">「入力を保存」で内容をJSONファイルとしてダウンロードします。「読込」で同じ状態を復元できます（ブラウザには保存せず、ファイルとして手元に残す方式です）。「PDF出力」はブラウザの印刷機能を使います。反応しない場合は、ブラウザのメニューまたはCtrl+P（Mac: Cmd+P）から印刷し、送信先で「PDFに保存」を選んでください。</p>
+        <p class="autosave-note" id="autosaveNote"></p>
+      </div>
+      </div>
+    </section>
+
+    <!-- 04 判定結果 -->
+    <section class="panel" data-panel="04">
+      <div class="panel-head no-print">
+        <h2><span class="num">04</span>判定結果</h2>
+        <button type="button" class="panel-toggle" data-toggle aria-label="開閉">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="panel-body">
+      <div id="printSummary" class="print-only"></div>
+      <div class="legend no-print">
+        <span class="l-unconforming"><i></i>否＝既存不適格</span>
+        <span class="l-retroactive"><i></i>常＝常時遡及適用（消防法等）</span>
+        <span class="l-future"><i></i>予＝将来義務化の可能性</span>
+        <span class="l-review"><i></i>要確認＝自動判定不可</span>
+        <span class="l-ok"><i></i>適＝該当なし（目安）</span>
+      </div>
+      <div id="summaryBar"></div>
+      <div class="status-bar no-print" id="statusBar"></div>
+      <div class="filter-chips no-print" id="filterChips"></div>
+
+      <div class="manual-add-box no-print">
+        <p class="manual-add-title">＋ 現地調査等の所見を追加</p>
+        <label>項目名</label>
+        <input type="text" id="ma_title" placeholder="例）敷地内通路の幅員不足（現地確認による）">
+        <label>根拠（条文・条例・調査所見等）</label>
+        <input type="text" id="ma_article" placeholder="例）現地実測・特記事項なし">
+        <label>判定区分</label>
+        <select id="ma_status">
+          <option value="unconforming">否＝既存不適格</option>
+          <option value="retroactive">常＝常時遡及適用</option>
+          <option value="future">予＝将来義務化の可能性</option>
+          <option value="review" selected>要確認＝個別確認要</option>
+          <option value="ok">適＝該当なし</option>
+        </select>
+        <label>説明</label>
+        <input type="text" id="ma_desc" placeholder="現地調査で確認した内容・所見を記入">
+        <label>タグ（対応要否等・任意）</label>
+        <input type="text" id="ma_tag" placeholder="例）要現地再測量">
+        <button type="button" class="btn-add" id="addManual" style="margin-top:10px;">＋ 判定結果に追加</button>
+      </div>
+
+      <div id="results">
+        <div class="results-empty">物件情報を入力し「判定する」を押してください</div>
+      </div>
+      </div>
+    </section>
+
+  </main>
+
+  <details class="disclaimer no-print">
+    <summary>
+      <b>⚠ ご利用にあたっての注意</b>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+    </summary>
+    <div class="body">
+      <p>本ツールは参考情報を示すものであり、網羅性は保証できません。建築基準法・関連法令の改正は告示・政省令を含め数百〜数千件規模にのぼり、自治体条例（安全条例・景観条例等）も個別に存在するため、「漏れのない」完全な既存不適格判定は本ツール単体では実現できません。掲載した31件は、公布日・施行日の双方が確認できた項目に限定し、1959年（建築基準法第2次改正）まで遡って収録しています。</p>
+      <p>自治体条例は改正時期の個別性が強く自動判定していないため、判定結果に所在地に応じた条例検索リンク（東京都は公式ページに直接、他は検索エンジン経由）を表示します。公布日のみ確認でき施行日が確認できなかった昭和30〜40年代の一部規定（竪穴区画の創設そのもの、2以上の直通階段規定の拡大等）は、誤った日付を示すリスクを避けるため意図的に未収録です。消防法は建築基準法と遡及の考え方が異なり（特定防火対象物は常時遡及）、別枠で1件のみ注意喚起として掲載しています。</p>
+      <p>最終判断・網羅的な調査には、必ず所轄特定行政庁・建築主事・指定確認検査機関・所轄消防署への確認、または法適合状況調査（検査済証のない建築物含む）の専門家によるレビューを行ってください。自動スクリーニングで拾えない所見は「手動追加項目」から同じ形式で追記できます。</p>
+    </div>
+  </details>
+
+  <footer class="no-print">
+    <span>データ入力はブラウザ内でのみ処理され、外部送信されません</span>
+    <span>収録ルール 31件（1959年〜） ・ 更新日 <span id="todayLabel"></span></span>
+  </footer>
+
+</div>
+<script>
+(function(){
+  document.getElementById('todayLabel').textContent = new Date().toISOString().slice(0,10);
+
+  /* ---------------- 都道府県マスタ ---------------- */
+  const PREFS = ["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県",
+  "埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県",
+  "岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県",
+  "鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県",
+  "佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
+  const prefSel = document.getElementById('pref');
+  PREFS.forEach(p => {
+    const o = document.createElement('option');
+    o.value = p; o.textContent = p;
+    if(p === '東京都') o.selected = true;
+    prefSel.appendChild(o);
+  });
+
+  /* ---------------- 増改築履歴フォーム ---------------- */
+  const historyList = document.getElementById('historyList');
+  let historyRows = [];
+  let rowId = 0;
+
+  function renderHistory(){
+    historyList.innerHTML = '';
+    if(historyRows.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'history-empty';
+      empty.textContent = '履歴なし（新築後の変更なし）';
+      historyList.appendChild(empty);
+      return;
+    }
+    historyRows.forEach(row => {
+      const item = document.createElement('div');
+      item.className = 'history-item';
+      item.innerHTML = `
+        <button type="button" class="del" data-id="${row.id}">✕ 削除</button>
+        <label>実施年月日</label>
+        <div class="datefield">
+          <select data-field="era" data-id="${row.id}">
+            <option value="reiwa" ${row.era==='reiwa'?'selected':''}>令和</option>
+            <option value="heisei" ${row.era==='heisei'?'selected':''}>平成</option>
+            <option value="showa" ${row.era==='showa'?'selected':''}>昭和</option>
+            <option value="seireki" ${row.era==='seireki'?'selected':''}>西暦</option>
+          </select>
+          <input type="number" class="dy" data-field="eyear" data-id="${row.id}" min="1" max="99" placeholder="年" value="${row.eyear || ''}">
+          <input type="number" class="dm" data-field="emonth" data-id="${row.id}" min="1" max="12" placeholder="月" value="${row.emonth || ''}">
+          <input type="number" class="dd" data-field="eday" data-id="${row.id}" min="1" max="31" placeholder="日" value="${row.eday || ''}">
+        </div>
+        <p class="datepreview" data-preview="${row.id}">年・月・日を入力してください</p>
+        <label>種別</label>
+        <select data-field="type" data-id="${row.id}">
+          <option value="extend" ${row.type==='extend'?'selected':''}>増築</option>
+          <option value="rebuild" ${row.type==='rebuild'?'selected':''}>改築</option>
+          <option value="majorrepair" ${row.type==='majorrepair'?'selected':''}>大規模の修繕・模様替</option>
+          <option value="usechange" ${row.type==='usechange'?'selected':''}>用途変更</option>
+        </select>
+        <label>概要（任意）</label>
+        <input type="text" data-field="note" data-id="${row.id}" value="${row.note || ''}" placeholder="例）2階部分10㎡増築">
+      `;
+      historyList.appendChild(item);
+      updateHistoryPreview(row.id);
+    });
+  }
+
+  document.getElementById('addHistory').addEventListener('click', () => {
+    historyRows.push({id: rowId++, era:'showa', eyear:'', emonth:'', eday:'', date:'', type:'extend', note:''});
+    renderHistory();
+  });
+  historyList.addEventListener('click', (e) => {
+    if(e.target.classList.contains('del')){
+      const id = Number(e.target.dataset.id);
+      historyRows = historyRows.filter(r => r.id !== id);
+      renderHistory();
+    }
+  });
+  historyList.addEventListener('input', (e) => {
+    const id = Number(e.target.dataset.id);
+    const field = e.target.dataset.field;
+    if(!field) return;
+    const row = historyRows.find(r => r.id === id);
+    if(!row) return;
+    row[field] = e.target.value;
+    if(['era','eyear','emonth','eday'].includes(field)){
+      row.date = warekiToISO(row.era, row.eyear, row.emonth, row.eday);
+      updateHistoryPreview(id);
+    }
+  });
+  renderHistory();
+
+  /* ---------------- 手動追加項目（判定結果に直接追加） ---------------- */
+  let manualRows = [];
+  let manualRowId = 0;
+  const MANUAL_STATUS_LABELS = { unconforming:'否＝既存不適格', retroactive:'常＝常時遡及適用', future:'予＝将来義務化の可能性', review:'要確認＝個別確認要', ok:'適＝該当なし' };
+  function escapeAttr(s){ return (s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+  document.getElementById('addManual').addEventListener('click', () => {
+    const title = document.getElementById('ma_title').value.trim();
+    if(!title){
+      document.getElementById('ma_title').focus();
+      return;
+    }
+    manualRows.push({
+      id: manualRowId++,
+      title,
+      article: document.getElementById('ma_article').value.trim(),
+      status: document.getElementById('ma_status').value,
+      desc: document.getElementById('ma_desc').value.trim(),
+      tag: document.getElementById('ma_tag').value.trim(),
+      addedAt: new Date().toISOString().slice(0,16).replace('T',' ')
+    });
+    ['ma_title','ma_article','ma_desc','ma_tag'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('ma_status').value = 'review';
+    renderAllResults();
+  });
+
+  /* ---------------- 和暦⇔西暦 変換 ---------------- */
+  const ERA_OFFSET = { showa: 1925, heisei: 1988, reiwa: 2018 };
+  function warekiToISO(era, eyear, month, day){
+    const y = Number(eyear), m = Number(month), d = Number(day);
+    if(!y || !m || !d) return '';
+    const year = era === 'seireki' ? y : ERA_OFFSET[era] + y;
+    if(year < 1900 || year > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return '';
+    return `${year}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  }
+  const ERA_LABEL = { showa:'昭和', heisei:'平成', reiwa:'令和', seireki:'西暦' };
+  function previewText(era, eyear, month, day, iso){
+    if(!iso) return '年・月・日を入力してください';
+    const [y,m,d] = iso.split('-').map(Number);
+    return `→ 西暦${y}年${m}月${d}日（${ERA_LABEL[era]}${era==='seireki'?'':eyear+'年'}）`;
+  }
+  function updateHistoryPreview(id){
+    const row = historyRows.find(r => r.id === id);
+    if(!row) return;
+    const el = historyList.querySelector(`[data-preview="${id}"]`);
+    if(el) el.textContent = previewText(row.era, row.eyear, row.emonth, row.eday, row.date);
+  }
+
+  /* ---------------- 確認済証交付日（和暦入力） ---------------- */
+  const cdEra = document.getElementById('cd_era');
+  const cdYear = document.getElementById('cd_year');
+  const cdMonth = document.getElementById('cd_month');
+  const cdDay = document.getElementById('cd_day');
+  const cdPreview = document.getElementById('cd_preview');
+  const cdHidden = document.getElementById('confirmDate');
+  function updateConfirmDate(){
+    const iso = warekiToISO(cdEra.value, cdYear.value, cdMonth.value, cdDay.value);
+    cdHidden.value = iso;
+    cdPreview.textContent = previewText(cdEra.value, cdYear.value, cdMonth.value, cdDay.value, iso);
+  }
+  [cdEra, cdYear, cdMonth, cdDay].forEach(el => el.addEventListener('input', updateConfirmDate));
+  cdEra.addEventListener('change', updateConfirmDate);
+  function resetConfirmDate(){
+    cdEra.value = 'showa'; cdYear.value = ''; cdMonth.value = ''; cdDay.value = '';
+    cdHidden.value = '';
+    cdPreview.textContent = '年・月・日を入力してください';
+  }
+
+  /* ---------------- ルールセット（Phase1 サンプル・日付は公表資料で確認済） ---------------- */
+  const RULES = [
+    {
+      id: 'kaisei1959',
+      title: '防火区画・内装制限・地下街規定の整備（建築基準法第2次改正）',
+      article: '建築基準法・同施行令（1959年12月23日施行・昭和34年改正）',
+      effectiveDate: '1959-12-23',
+      appliesTo: () => true,
+      evaluate: (d) => d.baseDate < '1959-12-23'
+        ? unconforming('基準時点が建築基準法第2次改正（1959年12月23日施行）より前です。現存する場合はきわめて古い建築物で、耐火建築物・簡易耐火建築物の定義、防火区画（面積区画等）、特殊建築物の内装制限、地下街規定など、現行制度の土台となった規定そのものが未整備の可能性があります。現況調査（法適合状況調査）を強く推奨します。', '要専門家による現況調査', d, '1959-12-23')
+        : ok('基準時点は当該改正の施行後です。')
+    },
+    {
+      id: 'yousekichiku1964',
+      title: '容積地区制度の導入（容積率規制の開始）',
+      article: '建築基準法第4次改正（1964年1月15日施行・昭和38年改正）',
+      effectiveDate: '1964-01-15',
+      appliesTo: () => true,
+      evaluate: (d) => {
+        if (d.baseDate >= '1964-01-15') return ok('基準時点は容積地区制度導入後です。');
+        return {
+          status: 'review',
+          desc: '基準時点が容積地区制度導入（1964年1月15日施行）より前です。この改正で容積率規制が制度化されており、それ以前に建築された建物は、その後の用途地域指定に伴う容積率設定によって既存不適格（容積率超過）となっている可能性があります。敷地面積・延床面積から現況容積率を算出し、指定容積率と比較する個別確認が必要です。',
+          tag: '容積率超過の確認要（敷地面積等が必要）'
+        };
+      }
+    },
+    {
+      id: 'shinta1981',
+      title: '新耐震基準（構造耐力）',
+      article: '建築基準法施行令 第3章 構造強度規定（1981年6月1日施行）',
+      effectiveDate: '1981-06-01',
+      appliesTo: () => true,
+      evaluate: (d) => d.baseDate < '1981-06-01'
+        ? unconforming('基準時点が新耐震基準の施行日（1981年6月1日）より前です。現行の構造耐力規定に対して既存不適格となっている可能性があります。耐震診断による確認を推奨します。', '要耐震診断の検討', d, '1981-06-01')
+        : ok('基準時点は新耐震基準の施行後です。')
+    },
+    {
+      id: 'blockwall1981',
+      title: 'ブロック塀・組積造の塀の構造基準強化（控え壁・高さ制限）',
+      article: '建築基準法施行令 第61条・第62条の8（1981年6月1日施行・昭和55年改正）',
+      effectiveDate: '1981-06-01',
+      appliesTo: (d) => d.hasBlockWall,
+      evaluate: (d) => d.baseDate < '1981-06-01'
+        ? unconforming('敷地内にブロック塀・組積造の塀があり、基準時点がブロック塀の構造基準強化（控え壁必須化・高さ制限厳格化、1981年6月1日施行）より前です。控え壁の設置間隔・鉄筋の配置・高さが現行基準（補強コンクリートブロック造は高さ2.2m以下等）を満たしていない可能性があります。2018年大阪府北部地震のブロック塀倒壊事故を受け、国交省・自治体が点検を強く推奨している項目です。現地での目視点検（高さ・控え壁・ひび割れ・傾き）を推奨します。', '現地点検を強く推奨', d, '1981-06-01')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'wood2000',
+      title: '木造の仕様規定明確化（地盤調査・接合部金物・耐力壁配置バランス）',
+      article: '建築基準法施行令 第38・46条ほか（2000年基準・2000年6月1日施行）',
+      effectiveDate: '2000-06-01',
+      appliesTo: (d) => d.structure === 'wood',
+      evaluate: (d) => d.baseDate < '2000-06-01'
+        ? unconforming('木造建築物で、基準時点が「2000年基準」の施行日（2000年6月1日）より前です。地盤調査、柱脚柱頭金物、耐力壁配置バランスが現行基準に適合していない可能性があります。', '要個別確認', d, '2000-06-01')
+        : ok('基準時点は2000年基準の施行後です。')
+    },
+    {
+      id: 'sickhouse2003',
+      title: 'シックハウス対策（24時間換気設備・クロルピリホス等の使用制限）',
+      article: '建築基準法施行令 第20条の7〜第20条の9（2003年7月1日施行）',
+      effectiveDate: '2003-07-01',
+      appliesTo: (d) => d.usage !== 'factory',
+      evaluate: (d) => d.baseDate < '2003-07-01'
+        ? unconforming('居室を有する建築物で、基準時点がシックハウス対策規定の施行日（2003年7月1日）より前です。24時間換気設備が未設置である可能性があります。', '換気設備の確認要', d, '2003-07-01')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'asbestos2006',
+      title: '石綿（アスベスト）含有建材の規制強化',
+      article: '建築基準法施行令 第137条の4の3ほか（2006年10月1日施行）',
+      effectiveDate: '2006-10-01',
+      appliesTo: () => true,
+      evaluate: (d) => {
+        if (d.baseDate >= '2006-10-01') return ok('基準時点は石綿規制強化の施行後です。');
+        const triggered = d.history.some(h => h.date >= '2006-10-01' &&
+          (h.type === 'extend' || h.type === 'rebuild' || h.type === 'majorrepair'));
+        if (triggered) {
+          return {
+            status: 'unconforming',
+            desc: '基準時点は石綿規制強化（2006年10月1日）より前ですが、その後に増築・改築・大規模修繕の履歴があります。当該増改築等の際に、石綿含有建材の除去・封じ込め等の対応が義務として発生している可能性が高い状態です。',
+            tag: '対応要否の確認急務'
+          };
+        }
+        return {
+          status: 'review',
+          desc: '基準時点は石綿規制強化（2006年10月1日）より前です。今後増改築・大規模修繕を行う際に、石綿含有建材の調査・除去等の対応要否確認が必要になります。',
+          tag: '増改築時に要確認'
+        };
+      }
+    },
+    {
+      id: 'kozokeisan2007',
+      title: '構造計算適合性判定制度（確認審査の厳格化）',
+      article: '改正建築基準法・建築士法（2007年6月20日施行）',
+      effectiveDate: '2007-06-20',
+      appliesTo: (d) => d.structure !== 'wood' || Number(d.stories) >= 3,
+      evaluate: (d) => ({
+        status: 'review',
+        desc: '2007年6月20日の法改正により、一定規模以上の建築物は指定構造計算適合性判定機関による第三者審査が必須となりました。これは既存不適格を生じさせる規定ではありませんが、この日より前に確認済証が交付された建築物は、現行の審査体制を経ていない可能性がある点を参考情報として表示しています。',
+        tag: '参考情報（確認手続きの経緯）'
+      })
+    },
+    {
+      id: 'barrierfree2006',
+      title: 'バリアフリー法（特別特定建築物の基礎的基準）',
+      article: '高齢者、障害者等の移動等の円滑化の促進に関する法律（2006年12月20日施行）',
+      effectiveDate: '2006-12-20',
+      appliesTo: (d) => ['shop','office','hospital','school','apartment'].includes(d.usage) && Number(d.floorArea) >= 2000,
+      evaluate: (d) => d.baseDate < '2006-12-20'
+        ? future('特別特定建築物に該当しうる用途・規模（延床面積2,000㎡以上が目安）で、基準時点がバリアフリー法施行前です。既存建築物への遡及義務はなく現状は努力義務ですが、増築・改築・用途変更を行う際に基礎的基準への適合が義務化されます。なお実際の対象基準・面積要件は用途により異なるため個別確認が必要です。', '増改築時に義務化・現状は努力義務', d, '2006-12-20')
+        : ok('基準時点はバリアフリー法施行後です。')
+    },
+    {
+      id: 'ene2017',
+      title: '建築物省エネ法（大規模非住宅 延床2,000㎡以上の適合義務）',
+      article: '建築物のエネルギー消費性能の向上に関する法律（2017年4月1日施行）',
+      effectiveDate: '2017-04-01',
+      appliesTo: (d) => d.usage !== 'housing' && Number(d.floorArea) >= 2000,
+      evaluate: (d) => d.baseDate < '2017-04-01'
+        ? future('延床2,000㎡以上の非住宅建築物で、基準時点が大規模非住宅の省エネ基準適合義務化（2017年4月1日）より前です。新築時点では義務の対象外でしたが、増築・改築時に増改築部分が対象規模となる場合は適合が求められます。', '増改築時に要確認', d, '2017-04-01')
+        : ok('基準時点は当該義務化の施行後です。')
+    },
+    {
+      id: 'ene2025',
+      title: '建築物省エネ法（原則すべての新築建築物への適合義務化）',
+      article: '建築物のエネルギー消費性能の向上に関する法律（2025年4月1日施行）',
+      effectiveDate: '2025-04-01',
+      appliesTo: (d) => Number(d.floorArea) > 10,
+      evaluate: (d) => d.baseDate < '2025-04-01'
+        ? future('基準時点は省エネ基準の全面義務化（2025年4月1日）より前です。新築時点では対象外でしたが、増築・改築を行う場合、増改築に係る部分について省エネ基準への適合が必要となる場合があります。', '増改築時に要確認', d, '2025-04-01')
+        : ok('基準時点は全面義務化の施行後です。')
+    },
+    {
+      id: 'smoke1971',
+      title: '排煙設備の設置義務',
+      article: '建築基準法施行令 第126条の2ほか（1971年1月1日施行・昭和45年改正）',
+      effectiveDate: '1971-01-01',
+      appliesTo: () => true,
+      evaluate: (d) => d.baseDate < '1971-01-01'
+        ? unconforming('基準時点が排煙設備設置義務化の施行日（1971年1月1日）より前です。無窓居室や一定規模の居室に排煙設備が未設置である可能性があります。対象は室の用途・規模・開口部の状況により異なるため個別確認が必要です。', '要個別確認', d, '1971-01-01')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'emergencylight1971',
+      title: '非常用の照明装置の設置義務',
+      article: '建築基準法 第35条・施行令第126条の4ほか（1971年1月1日施行・昭和45年改正）',
+      effectiveDate: '1971-01-01',
+      appliesTo: () => true,
+      evaluate: (d) => d.baseDate < '1971-01-01'
+        ? unconforming('基準時点が非常用照明装置設置義務化の施行日（1971年1月1日）より前です。居室や避難経路に非常用照明が未設置である可能性があります。', '要個別確認', d, '1971-01-01')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'emergencyentrance1971',
+      title: '非常用進入口の設置義務',
+      article: '建築基準法施行令 第126条の6・第126条の7（1971年1月1日施行・昭和45年改正）',
+      effectiveDate: '1971-01-01',
+      appliesTo: (d) => Number(d.stories) >= 3,
+      evaluate: (d) => d.baseDate < '1971-01-01'
+        ? unconforming('3階以上の階を有し、基準時点が非常用進入口設置義務化の施行日（1971年1月1日）より前です。道路等に面する非常用進入口（または代替の進入用開口部）が未設置である可能性があります。', '要個別確認', d, '1971-01-01')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'nichiei1977',
+      title: '日影規制の導入',
+      article: '建築基準法 第56条の2（1977年11月1日施行・昭和51年改正）',
+      effectiveDate: '1977-11-01',
+      appliesTo: (d) => !['commercial','industrial','ind_only'].includes(d.zone),
+      evaluate: (d) => d.baseDate < '1977-11-01'
+        ? unconforming('住居系・近隣商業系等の用途地域に該当しうる立地で、基準時点が日影規制導入（1977年11月1日）より前です。対象区域・対象規模（軒高7m超または3階以上等）は自治体条例により指定されるため、日影規制の対象建築物に該当するか個別確認が必要です。', '要個別確認（自治体条例による）', d, '1977-11-01')
+        : ok('基準時点は日影規制導入後です。')
+    },
+    {
+      id: 'tatekana1974',
+      title: '竪穴区画の防火戸（温度ヒューズ式→煙感知器連動式）',
+      article: '建築基準法施行令 第112条（1974年1月1日施行・昭和49年改正）',
+      effectiveDate: '1974-01-01',
+      appliesTo: (d) => Number(d.stories) >= 3,
+      evaluate: (d) => d.baseDate < '1974-01-01'
+        ? unconforming('3階以上の階を有し、基準時点が竪穴区画の防火戸規定改正（1974年1月1日）より前です。階段等の竪穴区画の防火戸が煙感知器連動式ではなく、温度ヒューズ式のままである可能性があります。', '要現地確認', d, '1974-01-01')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'evsmoke2000',
+      title: 'エレベーター扉の遮煙性能',
+      article: '建築基準法施行令 第112条（2000年6月1日施行）',
+      effectiveDate: '2000-06-01',
+      appliesTo: (d) => d.hasElevator,
+      evaluate: (d) => d.baseDate < '2000-06-01'
+        ? unconforming('エレベーターを設置しており、基準時点がエレベーター扉の遮煙性能規定の施行日（2000年6月1日）より前です。竪穴区画部分のエレベーター扉が遮煙性能を有していない可能性があります。', '要現地確認', d, '2000-06-01')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'shutter2005',
+      title: '防火シャッターの危害防止装置',
+      article: '建築基準法施行令 第112条第14項ほか（2005年12月1日施行）',
+      effectiveDate: '2005-12-01',
+      appliesTo: (d) => d.hasFireShutter,
+      evaluate: (d) => d.baseDate < '2005-12-01'
+        ? unconforming('防火シャッター等の防火設備を設置しており、基準時点が危害防止装置設置義務化の施行日（2005年12月1日）より前です。障害物感知装置等の危害防止機構が未設置である可能性があります。', '要現地確認', d, '2005-12-01')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'stairrail2000',
+      title: '階段の手すり設置義務',
+      article: '建築基準法施行令 第25条（2000年6月1日施行）',
+      effectiveDate: '2000-06-01',
+      appliesTo: (d) => Number(d.stories) >= 2,
+      evaluate: (d) => d.baseDate < '2000-06-01'
+        ? unconforming('2階以上の階段を有し、基準時点が階段の手すり設置義務化の施行日（2000年6月1日）より前です。階段に手すりが未設置である可能性があります。', '要現地確認', d, '2000-06-01')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'nonev1971',
+      title: '非常用エレベーターの設置義務（高さ31m超）',
+      article: '建築基準法 第34条第2項ほか（1971年1月1日施行・昭和45年改正）',
+      effectiveDate: '1971-01-01',
+      appliesTo: (d) => Number(d.height) > 31,
+      evaluate: (d) => d.baseDate < '1971-01-01'
+        ? unconforming('高さ31mを超える建築物で、基準時点が非常用エレベーター設置義務化の施行日（1971年1月1日）より前です。非常用エレベーターが未設置である可能性があります。', '要個別確認', d, '1971-01-01')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'interior1971',
+      title: '内装制限の強化（無窓居室・3階以上・延べ1,000㎡以上等）',
+      article: '建築基準法施行令 第128条の3の2ほか（1971年1月1日施行・昭和45年改正）',
+      effectiveDate: '1971-01-01',
+      appliesTo: (d) => Number(d.stories) >= 3 || Number(d.floorArea) >= 1000,
+      evaluate: (d) => d.baseDate < '1971-01-01'
+        ? unconforming('階数3以上または延べ面積1,000㎡以上等に該当しうる規模で、基準時点が内装制限強化の施行日（1971年1月1日）より前です。無窓居室・火気使用室等の内装仕上げが現行基準を満たしていない可能性があります。', '要個別確認', d, '1971-01-01')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'ucmp2009',
+      title: 'エレベーターの戸開走行保護装置（二重ブレーキ）の設置義務',
+      article: '建築基準法施行令 第129条の10（2009年9月28日施行）',
+      effectiveDate: '2009-09-28',
+      appliesTo: (d) => d.hasElevator,
+      evaluate: (d) => d.baseDate < '2009-09-28'
+        ? unconforming('エレベーターを設置しており、基準時点が戸開走行保護装置（二重ブレーキ等）設置義務化の施行日（2009年9月28日）より前です。既存物件は新設・更新までは対象外ですが、法定検査上は既存不適格として扱われます。', '設置状況の確認推奨', d, '2009-09-28')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'evtaishin2014',
+      title: 'エレベーターの耐震強化（釣合おもり脱落防止等・通称「14耐震」）',
+      article: '建築基準法施行令 第129条の4ほか（2014年4月1日施行）',
+      effectiveDate: '2014-04-01',
+      appliesTo: (d) => d.hasElevator,
+      evaluate: (d) => d.baseDate < '2014-04-01'
+        ? unconforming('エレベーターを設置しており、基準時点が「14耐震」（釣合おもりの脱落防止等）の施行日（2014年4月1日）より前です。地震時の釣合おもり脱落防止措置等が現行基準を満たしていない可能性があります。', '設置状況の確認推奨', d, '2014-04-01')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'tenjou2014',
+      title: '特定天井（吊り天井脱落防止対策）',
+      article: '建築基準法施行令 第39条第3項ほか（2014年4月1日施行）',
+      effectiveDate: '2014-04-01',
+      appliesTo: (d) => d.hasSuspendedCeiling,
+      evaluate: (d) => d.baseDate < '2014-04-01'
+        ? unconforming('体育館・ホール等の大空間に吊り天井があり、基準時点が特定天井の脱落防止対策義務化の施行日（2014年4月1日）より前です。東日本大震災を受けた技術基準（高さ6m超・面積200㎡超等が目安）に適合していない可能性があります。対象要件は個別確認が必要です。', '要個別確認', d, '2014-04-01')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'fireact_retroactive',
+      title: '消防法上の遡及適用（特定防火対象物）',
+      article: '消防法 第17条の2の5ほか',
+      effectiveDate: null,
+      appliesTo: (d) => ['shop','office','hospital','school'].includes(d.usage),
+      evaluate: (d) => ({
+        status: 'retroactive',
+        desc: '建築基準法の既存不適格は原則として増改築等まで是正義務が猶予されますが、消防法は取扱いが異なります。劇場・飲食店・百貨店・旅館・病院・福祉施設等の「特定防火対象物」に該当する用途では、消火器具・自動火災報知設備・避難器具・誘導灯等の消防用設備等について、確認済証交付日にかかわらず現行の技術上の基準への遡及適用（是正義務）が課される場合があります。本ツールは建築基準法を中心に扱っているため、該当する場合は所轄消防署へ別途確認してください。',
+        tag: '消防法は建基法と別に常時適合が必要な場合あり'
+      })
+    },
+    {
+      id: 'escalator2014',
+      title: 'エスカレーターの脱落防止対策',
+      article: '建築基準法施行令 第129条の12（2014年4月1日施行）',
+      effectiveDate: '2014-04-01',
+      appliesTo: (d) => d.hasEscalator,
+      evaluate: (d) => d.baseDate < '2014-04-01'
+        ? unconforming('エスカレーターを設置しており、基準時点がエスカレーター脱落防止対策義務化の施行日（2014年4月1日）より前です。地震時の脱落防止措置（踏段の耐震クリアランス確保等）が現行基準を満たしていない可能性があります。', '設置状況の確認推奨', d, '2014-04-01')
+        : ok('基準時点は当該規定の施行後です。')
+    },
+    {
+      id: 'relief8607',
+      title: '増改築時の緩和規定（法第86条の7）の運用',
+      article: '建築基準法 第86条の7（2005年6月1日施行・平成16年改正）',
+      effectiveDate: '2005-06-01',
+      appliesTo: () => true,
+      evaluate: () => ({
+        status: 'review',
+        desc: '2005年6月1日以降、既存不適格建築物に一定規模以下の増築・改築等を行う場合、増改築に係る部分以外は現行基準への適合を求めない緩和規定（法第86条の7、令第137条の2以下）が整備されています。本ツールで「否（既存不適格）」と判定された規定でも、増改築の規模によってはこの緩和が適用され、建物全体の是正までは不要な場合があります。適用可否は増改築の規模・構造により個別に異なるため、緩和の適用可否は必ず個別に確認してください。',
+        tag: '緩和適用の可否は個別確認'
+      })
+    },
+    {
+      id: 'taishinshindan2013',
+      title: '耐震診断義務化（要緊急安全確認大規模建築物）',
+      article: '建築物の耐震改修の促進に関する法律 第7条〜第9条（2013年11月25日施行・平成25年改正）',
+      effectiveDate: '2013-11-25',
+      appliesTo: (d) => d.baseDate < '1981-06-01' && (
+        (['hospital','shop'].includes(d.usage) && Number(d.stories) >= 3 && Number(d.floorArea) >= 5000) ||
+        (d.usage === 'school' && Number(d.stories) >= 2 && Number(d.floorArea) >= 3000)
+      ),
+      evaluate: (d) => ({
+        status: 'retroactive',
+        desc: '基準時点が新耐震基準施行（1981年6月1日）より前で、かつ用途・規模が「要緊急安全確認大規模建築物」の基準（病院・店舗等：階数3以上かつ延床5,000㎡以上／学校：階数2以上かつ延床3,000㎡以上等、用途により異なる）に該当しうる建物です。耐震改修促進法により、耐震診断の実施と所管行政庁への結果報告・公表が既に義務付けられています（建築確認済証の交付日にかかわらず現在適用中の義務です）。未診断の場合は最優先で対応が必要です。なお、防災上重要な道路の沿道建築物（緊急輸送道路沿道等）は自治体条例による別途指定があり、この判定には含まれていないため所管行政庁への確認が必要です。',
+        tag: '耐震診断・報告義務（最優先）'
+      })
+    },
+    {
+      id: 'road',
+      title: '接道義務（前面道路幅員・42条2項道路の取扱い）',
+      article: '建築基準法 第42条・第43条',
+      effectiveDate: null,
+      appliesTo: () => true,
+      evaluate: (d) => {
+        if (d.roadWidth === '' || d.roadWidth === null) {
+          return { status: 'review', desc: '前面道路幅員が未入力のため判定できません。所在地の道路種別・幅員を確認のうえ入力してください。', tag: '入力不足' };
+        }
+        const w = Number(d.roadWidth);
+        if (w >= 4) {
+          return { status: 'ok', desc: `前面道路幅員 ${w}m は接道義務の原則基準（4m）を満たしています。`, tag: '該当なし（目安）' };
+        }
+        if (d.road2) {
+          return { status: 'review', desc: `前面道路幅員 ${w}m は4m未満ですが、42条2項道路（みなし道路）に該当するとの入力です。道路中心線からの後退（セットバック）状況、既に後退済みかどうかを個別に確認してください。`, tag: 'セットバック状況要確認' };
+        }
+        return { status: 'unconforming', desc: `前面道路幅員 ${w}m は接道義務の原則基準（4m）に満たず、42条2項道路の指定も未確認です。特定行政庁での道路種別の確認が必要です。`, tag: '道路種別の確認急務' };
+      }
+    },
+    {
+      id: 'zoning',
+      title: '用途地域・防火/準防火地域の指定変更・都市計画変更',
+      article: '都市計画法・建築基準法 第48条・第61条ほか（自治体ごとに改定時期が異なる）',
+      effectiveDate: null,
+      appliesTo: () => true,
+      evaluate: (d) => {
+        const zoneLabel = ZONE_LABELS[d.zone] || '不明';
+        const fireLabel = FIRE_LABELS[d.fireZone] || '不明';
+        const link = ordinanceSearchLink(d.pref, d.city, `${zoneLabel} 都市計画情報`);
+        return {
+          status: 'review',
+          desc: `入力された現況：${d.pref}${d.city ? d.city : ''} ／ 用途地域「${zoneLabel}」／ 防火指定「${fireLabel}」。用途地域・防火地域の指定変更や都市計画変更は自治体・地区ごとにタイミングが異なり、本プロトタイプでは指定変更の履歴を自動追跡していません。竣工当時の指定内容との差分は、所轄の都市計画課・建築指導課で個別に確認してください。<br><a href="${link}" target="_blank" rel="noopener">→ ${d.pref}${d.city || ''}の都市計画情報を検索</a>`,
+          tag: '自動判定未対応（現況のみ表示）'
+        };
+      }
+    },
+    {
+      id: 'ordinance',
+      title: '自治体条例（建築安全条例・景観条例等）',
+      article: '各都道府県・市区町村条例（建築基準法上乗せ規定）',
+      effectiveDate: null,
+      appliesTo: () => true,
+      evaluate: (d) => {
+        const officialLink = tokyoOrdinanceLink(d.pref);
+        const searchLink = ordinanceSearchLink(d.pref, d.city, '建築安全条例');
+        const links = officialLink
+          ? `<a href="${officialLink}" target="_blank" rel="noopener">→ 東京都建築安全条例（公式ページ）を開く</a><br><a href="${searchLink}" target="_blank" rel="noopener">→ ${d.pref}${d.city || ''}の条例を検索</a>`
+          : `<a href="${searchLink}" target="_blank" rel="noopener">→ ${d.pref}${d.city || ''}の条例を検索</a>`;
+        return {
+          status: 'review',
+          desc: `建築基準法・施行令に加え、路地状敷地の幅員、共同住宅の廊下幅、旗竿地の規制、がけ条例、狭あい道路の後退等、都道府県・市区町村が条例で基準法に「上乗せ」している規定が数多くあります。改正時期も自治体ごとに異なるため本ツールでは自動判定していません。下記リンクから該当自治体の条例を検索してください。<br>${links}`,
+          tag: '外部条例検索へのリンク'
+        };
+      }
+    }
+  ];
+
+  function ordinanceSearchLink(pref, city, keyword){
+    const q = `${pref || ''}${city || ''} ${keyword}`.trim();
+    return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+  }
+  function tokyoOrdinanceLink(pref){
+    return pref === '東京都' ? 'https://www.toshiseibi.metro.tokyo.lg.jp/kenchiku_kaihatsu/kenchiku_gyosei/gyosei/kijun/anzen' : null;
+  }
+
+  const ZONE_LABELS = {
+    unknown:'不明・未指定', lowres1:'第一種低層住居専用地域', lowres2:'第二種低層住居専用地域',
+    midres1:'第一種中高層住居専用地域', midres2:'第二種中高層住居専用地域', res1:'第一種住居地域',
+    res2:'第二種住居地域', quasi_res:'準住居地域', rural_res:'田園住居地域', neighbor_com:'近隣商業地域',
+    commercial:'商業地域', quasi_ind:'準工業地域', industrial:'工業地域', ind_only:'工業専用地域'
+  };
+  const FIRE_LABELS = { unknown:'不明', fire:'防火地域', semifire:'準防火地域', '22':'法22条区域', none:'指定なし' };
+
+  /* ---------------- 判定結果ヘルパー ---------------- */
+  function unconforming(desc, tag, d, effDate){
+    const triggered = d.history.some(h => h.date >= effDate &&
+      (h.type === 'extend' || h.type === 'rebuild' || h.type === 'majorrepair' || h.type === 'usechange'));
+    return {
+      status: 'unconforming',
+      desc,
+      tag,
+      trigger: triggered ? '増改築・用途変更の履歴が施行日以降にあります。法第3条第3項により、当該部分・関連規定について現行基準への適合義務が既に発生している可能性があります（規模により第86条の7の緩和対象の場合あり）。早急な確認を推奨します。' : null
+    };
+  }
+  function future(desc, tag, d, effDate){
+    const triggered = d.history.some(h => h.date >= effDate &&
+      (h.type === 'extend' || h.type === 'rebuild' || h.type === 'majorrepair' || h.type === 'usechange'));
+    return {
+      status: 'future',
+      desc,
+      tag,
+      trigger: triggered ? '施行日以降に増改築・用途変更の履歴があります。この増改築等を機に、当該基準への適合が義務化されている可能性があります。個別確認を推奨します。' : null
+    };
+  }
+  function ok(desc){ return { status: 'ok', desc, tag: '該当なし（目安）' }; }
+
+  function statusLabel(status){
+    if(status === 'unconforming') return '否';
+    if(status === 'retroactive') return '常';
+    if(status === 'future') return '予';
+    if(status === 'review') return '要確認';
+    return '適';
+  }
+
+  /* ---------------- 判定実行 ---------------- */
+  const resultsEl = document.getElementById('results');
+  const summaryBarEl = document.getElementById('summaryBar');
+  let lastAutomatedEvaluated = null;
+  let lastFormData = null;
+
+  function runCheck(){
+    const confirmDate = document.getElementById('confirmDate').value;
+    if(!confirmDate){
+      lastAutomatedEvaluated = null;
+      lastFormData = null;
+      resultsEl.innerHTML = '<div class="results-empty">確認済証交付日を入力してください</div>';
+      summaryBarEl.innerHTML = '';
+      document.getElementById('printSummary').innerHTML = '';
+      return;
+    }
+
+    const data = {
+      baseDate: confirmDate,
+      usage: document.getElementById('usage').value,
+      structure: document.getElementById('structure').value,
+      floorArea: document.getElementById('floorArea').value,
+      stories: document.getElementById('stories').value,
+      height: document.getElementById('height').value,
+      hasElevator: document.getElementById('hasElevator').checked,
+      hasFireShutter: document.getElementById('hasFireShutter').checked,
+      hasSuspendedCeiling: document.getElementById('hasSuspendedCeiling').checked,
+      hasEscalator: document.getElementById('hasEscalator').checked,
+      hasBlockWall: document.getElementById('hasBlockWall').checked,
+      pref: document.getElementById('pref').value,
+      city: document.getElementById('city').value.trim(),
+      zone: document.getElementById('zone').value,
+      fireZone: document.getElementById('fireZone').value,
+      roadWidth: document.getElementById('roadWidth').value,
+      road2: document.getElementById('road2').checked,
+      history: historyRows.filter(r => r.date)
+    };
+
+    const applicable = RULES.filter(r => r.appliesTo(data));
+    lastAutomatedEvaluated = applicable.map(r => ({ rule: r, result: r.evaluate(data) }));
+    lastFormData = data;
+
+    renderAllResults();
+  }
+
+  function renderAllResults(){
+    const hasManual = manualRows.some(m => m.title.trim());
+    if(!lastAutomatedEvaluated && !hasManual){
+      resultsEl.innerHTML = '<div class="results-empty">物件情報を入力し「判定する」を押してください</div>';
+      summaryBarEl.innerHTML = '';
+      return;
+    }
+
+    const order = { unconforming: 0, retroactive: 1, future: 2, review: 3, ok: 4 };
+    const combined = [
+      ...(lastAutomatedEvaluated || []).map(e => ({ type: 'auto', status: e.result.status, rule: e.rule, result: e.result })),
+      ...manualRows.filter(m => m.title.trim()).map(m => ({ type: 'manual', status: m.status, row: m }))
+    ];
+    combined.sort((a,b) => order[a.status] - order[b.status]);
+
+    const counts = { unconforming: 0, retroactive: 0, future: 0, review: 0, ok: 0 };
+    combined.forEach(c => counts[c.status]++);
+
+    summaryBarEl.className = 'summary-bar';
+    summaryBarEl.innerHTML = `
+      <span><b>${counts.unconforming}</b>既存不適格</span>
+      <span><b>${counts.retroactive}</b>常時遡及</span>
+      <span><b>${counts.future}</b>将来義務化</span>
+      <span><b>${counts.review}</b>要確認</span>
+      <span><b>${counts.ok}</b>該当なし</span>
+    `;
+
+    if(lastFormData) renderPrintSummary(lastFormData, counts, manualRows.filter(m => m.title.trim()));
+
+    resultsEl.innerHTML = '';
+    combined.forEach(item => {
+      if(item.type === 'auto'){
+        const { rule, result } = item;
+        const card = document.createElement('div');
+        card.className = `card status-${result.status}`;
+        card.innerHTML = `
+          <div class="stamp">${statusLabel(result.status)}</div>
+          <div class="card-body">
+            <p class="card-title">${rule.title}</p>
+            <p class="card-article">${rule.article}</p>
+            <p class="card-desc">${result.desc}</p>
+            ${result.trigger ? `<div class="card-trigger">⚠ ${result.trigger}</div>` : ''}
+            <span class="card-tag">${result.tag}</span>
+          </div>
+        `;
+        resultsEl.appendChild(card);
+      } else {
+        const row = item.row;
+        const card = document.createElement('div');
+        card.className = `card manual-card status-${row.status}`;
+        card.innerHTML = `
+          <div class="stamp">${statusLabel(row.status)}</div>
+          <div class="card-body">
+            <button type="button" class="del-manual" data-id="${row.id}">✕ 削除</button>
+            <label>項目名</label>
+            <input type="text" data-field="title" data-id="${row.id}" value="${escapeAttr(row.title)}">
+            <label>根拠（条文・条例・調査所見等）</label>
+            <input type="text" data-field="article" data-id="${row.id}" value="${escapeAttr(row.article)}">
+            <label>判定区分</label>
+            <select data-field="status" data-id="${row.id}">
+              ${Object.entries(MANUAL_STATUS_LABELS).map(([v,l]) => `<option value="${v}" ${row.status===v?'selected':''}>${l}</option>`).join('')}
+            </select>
+            <label>説明</label>
+            <input type="text" data-field="desc" data-id="${row.id}" value="${escapeAttr(row.desc)}">
+            <label>タグ（対応要否等・任意）</label>
+            <input type="text" data-field="tag" data-id="${row.id}" value="${escapeAttr(row.tag)}">
+            <p class="hint" style="margin-top:8px;">追加日時：${row.addedAt || '-'}</p>
+          </div>
+        `;
+        resultsEl.appendChild(card);
+      }
+    });
+  }
+
+  resultsEl.addEventListener('click', (e) => {
+    if(e.target.classList.contains('del-manual')){
+      const id = Number(e.target.dataset.id);
+      manualRows = manualRows.filter(r => r.id !== id);
+      renderAllResults();
+    }
+  });
+  resultsEl.addEventListener('input', (e) => {
+    const field = e.target.dataset.field;
+    if(!field) return;
+    const id = Number(e.target.dataset.id);
+    const row = manualRows.find(r => r.id === id);
+    if(!row) return;
+    row[field] = e.target.value;
+    if(field === 'status'){
+      renderAllResults();
+    } else {
+      const card = e.target.closest('.manual-card');
+      if(card) card.className = `card manual-card status-${row.status}`;
+    }
+  });
+
+  document.getElementById('runBtn').addEventListener('click', runCheck);
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    document.getElementById('bldgForm').reset();
+    prefSel.value = '東京都';
+    resetConfirmDate();
+    historyRows = [];
+    renderHistory();
+    manualRows = [];
+    lastAutomatedEvaluated = null;
+    lastFormData = null;
+    resultsEl.innerHTML = '<div class="results-empty">物件情報を入力し「判定する」を押してください</div>';
+    summaryBarEl.innerHTML = '';
+    document.getElementById('printSummary').innerHTML = '';
+  });
+
+  /* ---------------- 印刷用サマリー ---------------- */
+  const USAGE_LABELS = { housing:'戸建住宅', apartment:'共同住宅・寄宿舎', office:'事務所', shop:'店舗・物販', school:'学校', hospital:'病院・診療所', factory:'工場・倉庫', other:'その他' };
+  const STRUCTURE_LABELS = { wood:'木造', steel:'S造', rc:'RC造', src:'SRC造', other:'その他' };
+  const HISTORY_TYPE_LABELS = { extend:'増築', rebuild:'改築', majorrepair:'大規模の修繕・模様替', usechange:'用途変更' };
+
+  function renderPrintSummary(data, counts, manual){
+    const el = document.getElementById('printSummary');
+    const historyHtml = data.history.length
+      ? '<ul>' + data.history.map(h => `<li>${h.date}　${HISTORY_TYPE_LABELS[h.type] || h.type}${h.note ? '　' + h.note : ''}</li>`).join('') + '</ul>'
+      : '<p>履歴なし</p>';
+    const equipHtml = ['hasElevator:エレベーター','hasFireShutter:防火シャッター等','hasSuspendedCeiling:大空間吊り天井','hasEscalator:エスカレーター','hasBlockWall:ブロック塀・組積造の塀']
+      .map(pair => { const [k,label] = pair.split(':'); return `${label}：${data[k] ? '有' : '無'}`; }).join(' ／ ');
+    const manualHtml = (manual && manual.length)
+      ? '<ul>' + manual.map(m => `<li>［${MANUAL_STATUS_LABELS[m.status] || m.status}］${m.title}${m.article ? '（' + m.article + '）' : ''}</li>`).join('') + '</ul>'
+      : '<p>なし</p>';
+    el.innerHTML = `
+      <h2 style="font-size:16px; margin-top:0;">既存不適格 判定結果（PDF出力）</h2>
+      <p style="font-size:11px; color:var(--ink-faint); font-family:'IBM Plex Mono', monospace;">出力日：${new Date().toISOString().slice(0,10)}</p>
+      <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:16px;">
+        <tr><td style="padding:3px 8px 3px 0; color:var(--ink-faint); white-space:nowrap;">確認済証交付日</td><td style="padding:3px 0;">${data.baseDate}</td></tr>
+        <tr><td style="padding:3px 8px 3px 0; color:var(--ink-faint);">用途／構造</td><td style="padding:3px 0;">${USAGE_LABELS[data.usage] || data.usage} ／ ${STRUCTURE_LABELS[data.structure] || data.structure}</td></tr>
+        <tr><td style="padding:3px 8px 3px 0; color:var(--ink-faint);">規模</td><td style="padding:3px 0;">延床${data.floorArea || '-'}㎡／地上${data.stories || '-'}階／高さ${data.height || '-'}m</td></tr>
+        <tr><td style="padding:3px 8px 3px 0; color:var(--ink-faint);">所在地</td><td style="padding:3px 0;">${data.pref}${data.city || ''}／${ZONE_LABELS[data.zone] || '不明'}／${FIRE_LABELS[data.fireZone] || '不明'}／前面道路${data.roadWidth || '未入力'}m${data.road2 ? '（42条2項道路）' : ''}</td></tr>
+        <tr><td style="padding:3px 8px 3px 0; color:var(--ink-faint);">設備等</td><td style="padding:3px 0;">${equipHtml}</td></tr>
+        <tr><td style="padding:3px 8px 3px 0; color:var(--ink-faint); vertical-align:top;">増改築履歴</td><td style="padding:3px 0;">${historyHtml}</td></tr>
+        <tr><td style="padding:3px 8px 3px 0; color:var(--ink-faint); vertical-align:top;">手動追加項目</td><td style="padding:3px 0;">${manualHtml}</td></tr>
+        <tr><td style="padding:3px 8px 3px 0; color:var(--ink-faint);">判定集計</td><td style="padding:3px 0;">既存不適格 ${counts.unconforming}／常時遡及 ${counts.retroactive}／将来義務化 ${counts.future}／要確認 ${counts.review}／該当なし ${counts.ok}</td></tr>
+      </table>
+    `;
+  }
+
+  /* ---------------- 保存（JSON書き出し）／読込 ---------------- */
+  function collectFullState(){
+    return {
+      version: 1,
+      confirmDate: { era: cdEra.value, year: cdYear.value, month: cdMonth.value, day: cdDay.value },
+      usage: document.getElementById('usage').value,
+      structure: document.getElementById('structure').value,
+      floorArea: document.getElementById('floorArea').value,
+      stories: document.getElementById('stories').value,
+      height: document.getElementById('height').value,
+      hasElevator: document.getElementById('hasElevator').checked,
+      hasFireShutter: document.getElementById('hasFireShutter').checked,
+      hasSuspendedCeiling: document.getElementById('hasSuspendedCeiling').checked,
+      hasEscalator: document.getElementById('hasEscalator').checked,
+      hasBlockWall: document.getElementById('hasBlockWall').checked,
+      pref: document.getElementById('pref').value,
+      city: document.getElementById('city').value,
+      zone: document.getElementById('zone').value,
+      fireZone: document.getElementById('fireZone').value,
+      roadWidth: document.getElementById('roadWidth').value,
+      road2: document.getElementById('road2').checked,
+      history: historyRows,
+      manual: manualRows
+    };
+  }
+
+  function applyFullState(s){
+    if(!s || typeof s !== 'object') throw new Error('invalid file');
+    cdEra.value = s.confirmDate?.era || 'showa';
+    cdYear.value = s.confirmDate?.year || '';
+    cdMonth.value = s.confirmDate?.month || '';
+    cdDay.value = s.confirmDate?.day || '';
+    updateConfirmDate();
+    document.getElementById('usage').value = s.usage || 'housing';
+    document.getElementById('structure').value = s.structure || 'wood';
+    document.getElementById('floorArea').value = s.floorArea || '';
+    document.getElementById('stories').value = s.stories || '';
+    document.getElementById('height').value = s.height || '';
+    document.getElementById('hasElevator').checked = !!s.hasElevator;
+    document.getElementById('hasFireShutter').checked = !!s.hasFireShutter;
+    document.getElementById('hasSuspendedCeiling').checked = !!s.hasSuspendedCeiling;
+    document.getElementById('hasEscalator').checked = !!s.hasEscalator;
+    document.getElementById('hasBlockWall').checked = !!s.hasBlockWall;
+    prefSel.value = s.pref || '東京都';
+    document.getElementById('city').value = s.city || '';
+    document.getElementById('zone').value = s.zone || 'unknown';
+    document.getElementById('fireZone').value = s.fireZone || 'unknown';
+    document.getElementById('roadWidth').value = s.roadWidth || '';
+    document.getElementById('road2').checked = !!s.road2;
+    historyRows = Array.isArray(s.history) ? s.history : [];
+    rowId = historyRows.reduce((max, r) => Math.max(max, r.id || 0), 0) + 1;
+    renderHistory();
+    manualRows = Array.isArray(s.manual) ? s.manual : [];
+    manualRowId = manualRows.reduce((max, r) => Math.max(max, r.id || 0), 0) + 1;
+    runCheck();
+  }
+
+  const saveStatus = document.getElementById('saveStatus');
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    const state = collectFullState();
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0,10);
+    a.href = url;
+    a.download = `existing-code-checker_${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    saveStatus.textContent = `保存しました（existing-code-checker_${stamp}.json）`;
+  });
+
+  document.getElementById('loadInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const state = JSON.parse(reader.result);
+        applyFullState(state);
+        saveStatus.textContent = `読み込みました（${file.name}）`;
+      } catch(err) {
+        saveStatus.textContent = '読み込みに失敗しました。正しいJSONファイルか確認してください。';
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('printBtn').addEventListener('click', () => {
+    runCheck();
+    const inFrame = (() => { try { return window.self !== window.top; } catch(e) { return true; } })();
+    try {
+      window.print();
+      setTimeout(() => {
+        saveStatus.textContent = '印刷ダイアログが開かない場合は、ブラウザのメニューまたはCtrl+P（Mac: Cmd+P）をお試しください。';
+      }, 400);
+    } catch(err) {
+      saveStatus.textContent = '印刷機能がブロックされました。ブラウザのメニューまたはCtrl+P（Mac: Cmd+P）から印刷してください。';
+    }
+    if(inFrame){
+      saveStatus.textContent = 'このプレビュー内では印刷が動作しない場合があります。反応がない場合はCtrl+P（Mac: Cmd+P）を直接お試しください。';
+    }
+  });
+
+})();
+</script>
+<script>
+
+/* =======================================================================
+   追加機能（v0.3）: モバイル用アコーディオン／必須項目インジケーター／
+   判定結果の絞り込みチップ／削除確認／物件情報欄の下書き自動保存
+   既存のロジック（判定エンジン・和暦変換・保存/読込・印刷）には一切手を
+   加えていません。以下はUIの上乗せです。
+   ======================================================================= */
+(function(){
+
+  /* ---------------- 01. パネルの開閉（モバイル用アコーディオン） ---------------- */
+  document.querySelectorAll('.panel-toggle').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var panel = btn.closest('.panel');
+      if(panel) panel.classList.toggle('collapsed');
+    });
+  });
+
+  /* ---------------- 02. 必須項目インジケーター ---------------- */
+  var progressDots = document.getElementById('progressDots');
+  function refreshProgress(){
+    if(!progressDots) return;
+    var confirmDate = document.getElementById('confirmDate');
+    var usage = document.getElementById('usage');
+    var structure = document.getElementById('structure');
+    var map = { confirmDate: !!(confirmDate && confirmDate.value), usage: !!(usage && usage.value), structure: !!(structure && structure.value) };
+    progressDots.querySelectorAll('.dot').forEach(function(dot){
+      var key = dot.getAttribute('data-req');
+      dot.classList.toggle('done', !!map[key]);
+    });
+  }
+  ['cd_era','cd_year','cd_month','cd_day','usage','structure'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el){ el.addEventListener('input', refreshProgress); el.addEventListener('change', refreshProgress); }
+  });
+
+  /* ---------------- 03. 判定結果の絞り込みチップ ---------------- */
+  var filterChipsEl = document.getElementById('filterChips');
+  var statusBarEl = document.getElementById('statusBar');
+  var resultsEl = document.getElementById('results');
+  var STATUS_ORDER = ['unconforming','retroactive','future','review','ok'];
+  var STATUS_LABEL = { unconforming:'否', retroactive:'常', future:'予', review:'要確認', ok:'適' };
+  var hiddenStatuses = {};
+
+  function getCounts(){
+    var counts = { unconforming:0, retroactive:0, future:0, review:0, ok:0 };
+    if(!resultsEl) return counts;
+    resultsEl.querySelectorAll('.card').forEach(function(c){
+      STATUS_ORDER.forEach(function(s){ if(c.classList.contains('status-' + s)) counts[s]++; });
+    });
+    return counts;
+  }
+
+  function buildStatusBar(){
+    if(!statusBarEl) return;
+    var counts = getCounts();
+    var total = STATUS_ORDER.reduce(function(sum,s){ return sum + counts[s]; }, 0);
+    if(total === 0){ statusBarEl.innerHTML = ''; return; }
+    statusBarEl.innerHTML = STATUS_ORDER.filter(function(s){ return counts[s] > 0; }).map(function(s){
+      var pct = (counts[s] / total * 100).toFixed(2);
+      return '<div class="seg ' + s + '" style="width:' + pct + '%" title="' + STATUS_LABEL[s] + '：' + counts[s] + '件"></div>';
+    }).join('');
+  }
+
+  function buildChips(){
+    if(!filterChipsEl) return;
+    var counts = getCounts();
+    var total = STATUS_ORDER.reduce(function(sum,s){ return sum + counts[s]; }, 0);
+    if(total === 0){ filterChipsEl.innerHTML = ''; return; }
+    filterChipsEl.innerHTML = STATUS_ORDER.filter(function(s){ return counts[s] > 0; }).map(function(s){
+      var active = !hiddenStatuses[s];
+      return '<button type="button" class="chip" data-status="' + s + '" data-active="' + active + '">' +
+        '<b>' + STATUS_LABEL[s] + '</b><span>' + counts[s] + '</span></button>';
+    }).join('');
+  }
+
+  function applyFilter(){
+    if(!resultsEl) return;
+    resultsEl.querySelectorAll('.card').forEach(function(c){
+      var status = STATUS_ORDER.find(function(s){ return c.classList.contains('status-' + s); });
+      c.classList.toggle('filtered-out', !!hiddenStatuses[status]);
+    });
+  }
+
+  if(filterChipsEl){
+    filterChipsEl.addEventListener('click', function(e){
+      var chip = e.target.closest('.chip');
+      if(!chip) return;
+      var status = chip.getAttribute('data-status');
+      hiddenStatuses[status] = !hiddenStatuses[status];
+      buildChips();
+      applyFilter();
+    });
+  }
+
+  if(resultsEl && window.MutationObserver){
+    var mo = new MutationObserver(function(){
+      buildChips();
+      buildStatusBar();
+      applyFilter();
+    });
+    mo.observe(resultsEl, { childList:true });
+  }
+
+  /* ---------------- 04. 削除操作の確認 ---------------- */
+  document.addEventListener('click', function(e){
+    var target = e.target.closest('.del, .del-manual');
+    if(!target) return;
+    var label = target.classList.contains('del-manual') ? 'この手動追加項目' : 'この履歴';
+    if(!window.confirm(label + 'を削除します。よろしいですか？')){
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
+
+  /* ---------------- 05. 物件情報欄の下書き自動保存 ---------------- */
+  var DRAFT_KEY = 'existing-code-checker-draft-v1';
+  var DRAFT_FIELDS = ['cd_era','cd_year','cd_month','cd_day','usage','structure','floorArea','stories','height',
+    'hasElevator','hasFireShutter','hasSuspendedCeiling','hasEscalator','hasBlockWall',
+    'pref','city','zone','fireZone','roadWidth','road2'];
+  var autosaveNote = document.getElementById('autosaveNote');
+  var storageOK = true;
+  try { localStorage.setItem('__test__','1'); localStorage.removeItem('__test__'); } catch(e){ storageOK = false; }
+
+  function collectDraft(){
+    var out = {};
+    DRAFT_FIELDS.forEach(function(id){
+      var el = document.getElementById(id);
+      if(!el) return;
+      out[id] = (el.type === 'checkbox') ? el.checked : el.value;
+    });
+    return out;
+  }
+  function saveDraft(){
+    if(!storageOK) return;
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(collectDraft())); } catch(e){}
+  }
+  var saveTimer = null;
+  function scheduleSave(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveDraft, 400);
+  }
+  function clearDraft(){
+    if(storageOK){ try { localStorage.removeItem(DRAFT_KEY); } catch(e){} }
+    renderAutosaveNote();
+  }
+  function renderAutosaveNote(){
+    if(!autosaveNote) return;
+    if(!storageOK){
+      autosaveNote.innerHTML = '';
+      return;
+    }
+    var has = false;
+    try { has = !!localStorage.getItem(DRAFT_KEY); } catch(e){}
+    autosaveNote.innerHTML = has
+      ? '物件情報欄の下書きをこのブラウザに自動保存中です（履歴・手動追加項目は対象外）。<button type="button" id="clearDraftBtn">下書きを削除</button>'
+      : '物件情報欄はこのブラウザに自動で下書き保存されます（履歴・手動追加項目は対象外）。';
+    var btn = document.getElementById('clearDraftBtn');
+    if(btn) btn.addEventListener('click', clearDraft);
+  }
+
+  document.querySelectorAll('#bldgForm input, #bldgForm select').forEach(function(el){
+    el.addEventListener('input', function(){ scheduleSave(); renderAutosaveNote(); });
+    el.addEventListener('change', function(){ scheduleSave(); renderAutosaveNote(); });
+  });
+
+  function restoreDraft(){
+    if(!storageOK) return;
+    var raw;
+    try { raw = localStorage.getItem(DRAFT_KEY); } catch(e){ return; }
+    if(!raw) return;
+    var data;
+    try { data = JSON.parse(raw); } catch(e){ return; }
+    if(!data || typeof data !== 'object') return;
+    DRAFT_FIELDS.forEach(function(id){
+      if(!(id in data)) return;
+      var el = document.getElementById(id);
+      if(!el) return;
+      if(el.type === 'checkbox') el.checked = !!data[id];
+      else el.value = data[id];
+    });
+    // 和暦プレビュー・確認済証日付（隠しフィールド）の再計算をトリガー
+    ['cd_era','cd_year','cd_month','cd_day'].forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.dispatchEvent(new Event('input', { bubbles:true }));
+    });
+    refreshProgress();
+    var runBtn = document.getElementById('runBtn');
+    var confirmDate = document.getElementById('confirmDate');
+    if(runBtn && confirmDate && confirmDate.value) runBtn.click();
+  }
+
+  restoreDraft();
+  renderAutosaveNote();
+  refreshProgress();
+  buildChips();
+  buildStatusBar();
+
+})();
+</script>
+
+</body>
+</html>
