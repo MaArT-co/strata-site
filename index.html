@@ -46,9 +46,13 @@
   }
   *{box-sizing:border-box;}
   html{scroll-behavior:smooth;}
+  section[id]{scroll-margin-top:74px;}
   html,body{margin:0;padding:0;}
   body{
-    background:var(--bg);
+    background:
+      radial-gradient(1100px 640px at 12% -6%, rgba(62,166,255,.07), transparent 60%),
+      radial-gradient(900px 620px at 100% 18%, rgba(255,69,58,.04), transparent 55%),
+      var(--bg);
     color:var(--text);
     font-family:var(--font-sans);
     -webkit-font-smoothing:antialiased;
@@ -58,7 +62,7 @@
   a{color:var(--accent);}
   img{max-width:100%; display:block;}
   section{position:relative;}
-  .wrap{max-width:1120px; margin:0 auto; padding:0 24px;}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 24px;}
 
   @media (prefers-reduced-motion: reduce){
     html{scroll-behavior:auto;}
@@ -68,9 +72,12 @@
   /* ================= NAV ================= */
   .mkt-nav{
     position:sticky; top:0; z-index:50;
-    display:flex; align-items:center; justify-content:space-between;
-    padding:18px 24px; backdrop-filter:blur(14px);
+    backdrop-filter:blur(14px);
     background:rgba(24,25,29,.72); border-bottom:1px solid var(--border);
+  }
+  .mkt-nav-inner{
+    max-width:1180px; margin:0 auto; padding:18px 24px;
+    display:flex; align-items:center; justify-content:space-between;
   }
   .mkt-logo{
     font-family:var(--font-display); font-weight:700; font-size:17px;
@@ -268,8 +275,10 @@
 <body>
 
 <nav class="mkt-nav">
-  <a href="#top" class="mkt-logo"><i></i>STRATA</a>
-  <a href="#tool" class="mkt-nav-cta">ツールを使う</a>
+  <div class="mkt-nav-inner">
+    <a href="#top" class="mkt-logo"><i></i>STRATA</a>
+    <a href="#tool" class="mkt-nav-cta">ツールを使う</a>
+  </div>
 </nav>
 
 <section class="mkt-hero" id="top">
@@ -372,13 +381,13 @@
      assets/tool.html and loads here in an iframe, so its logic never
      breaks. The tool's own print handler already detects being framed.
      =================================================================== -->
-<section class="mkt-tool-embed">
+<section class="mkt-tool-embed" id="tool">
   <div class="wrap" style="padding:0 0 100px;">
     <iframe id="toolFrame" src="assets/tool.html" title="既存不適格判定ツール" loading="lazy"></iframe>
   </div>
 </section>
 
-<section class="mkt-section" style="padding-top:60px;">
+<section class="mkt-section" id="faq" style="padding-top:60px;">
   <div class="wrap">
     <p class="mkt-kicker mkt-reveal">FAQ</p>
     <h2 class="mkt-h2 mkt-reveal">よくある質問</h2>
